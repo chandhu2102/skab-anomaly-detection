@@ -1,0 +1,4 @@
+split,files,segments,rows,interpolated_rows,anomalous_rows,anomaly_frac,onsets,start,end,families
+train,6,12,4672,204,0,0.0,0,2020-03-09 10:14:33,2020-03-09 12:14:35,valve1
+val,6,7,7138,311,2524,0.3536,6,2020-03-09 12:14:36,2020-03-09 14:14:39,valve1
+test,8,9,9399,518,3300,0.3511,8,2020-03-09 14:14:40,2020-03-09 17:14:09,"valve1,valve2"

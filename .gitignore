@@ -6,4 +6,6 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 *.egg-info/
-results/
+# Run artifacts (scores/labels, ~9 MB) are regenerable via `python -m src.run`.
+# Tables and figures under results/ ARE committed.
+results/runs/

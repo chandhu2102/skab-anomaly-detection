@@ -1,0 +1,4 @@
+split,files,segments,rows,interpolated_rows,anomalous_rows,anomaly_frac,onsets,start,end,families
+train,1,1,6552,403,0,0.0,0,2020-02-08 13:30:47,2020-02-08 15:19:58,anomaly-free
+val,15,20,18679,1066,5612,0.3004,14,2020-02-08 15:19:59,2020-03-01 17:20:49,"anomaly-free,other_0208,other_0301"
+test,20,24,23612,1140,8227,0.3484,20,2020-03-09 10:14:33,2020-03-09 17:14:09,"valve1,valve2"
