@@ -169,7 +169,9 @@ def upsert_metrics_row(row: dict[str, Any], path: Path) -> pd.DataFrame:
         existing = existing[existing["run"] != row["run"]]
         frame = pd.concat([existing, frame], ignore_index=True)
     frame = frame.sort_values("run").reset_index(drop=True)
-    frame.to_csv(path, index=False)
+    # Fixed precision keeps the CSV stable across read/rewrite cycles: without it, other
+    # runs' rows churn in the last significant digit every time a new row is upserted.
+    frame.to_csv(path, index=False, float_format="%.10g")
     return frame
 
 
