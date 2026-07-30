@@ -1,0 +1,25 @@
+# session_feat_iforest
+# Feature path: engineered features + PCA (path b)
+# Model: Isolation Forest (native novelty score, not a reconstruction error)
+# Split: within the 2020-03-09 session, split by file in time order (primary for the
+# feature-engineering comparison: it is the only split free of cross-session drift)
+extends: base.yaml
+
+name: session_feat_iforest
+
+split:
+  mode: session_chrono
+  session_date: "2020-03-09"
+  session_train_frac: 0.3
+  session_val_frac: 0.3
+
+features:
+  path: engineered
+  pca_variance: 0.95
+  n_spectral_bands: 3
+
+model:
+  kind: iforest
+  params:
+    n_estimators: 200
+    contamination: 0.01

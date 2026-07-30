@@ -1,0 +1,21 @@
+# family_feat_iforest
+# Feature path: engineered features + PCA (path b)
+# Model: Isolation Forest (native novelty score, not a reconstruction error)
+# Split: chronological within each fault family (secondary)
+extends: base.yaml
+
+name: family_feat_iforest
+
+split:
+  mode: family_chrono
+
+features:
+  path: engineered
+  pca_variance: 0.95
+  n_spectral_bands: 3
+
+model:
+  kind: iforest
+  params:
+    n_estimators: 200
+    contamination: 0.01

@@ -1,0 +1,19 @@
+# global_raw_iforest
+# Feature path: raw scaled windows (path a)
+# Model: Isolation Forest (native novelty score, not a reconstruction error)
+# Split: strict global chronological split (headline)
+extends: base.yaml
+
+name: global_raw_iforest
+
+split:
+  mode: global_chrono
+
+features:
+  path: raw
+
+model:
+  kind: iforest
+  params:
+    n_estimators: 200
+    contamination: 0.01

@@ -1,0 +1,21 @@
+# family_raw_ocsvm
+# Feature path: raw scaled windows (path a)
+# Model: One-Class SVM (native novelty score, not a reconstruction error)
+# Split: chronological within each fault family (secondary)
+extends: base.yaml
+
+name: family_raw_ocsvm
+
+split:
+  mode: family_chrono
+
+features:
+  path: raw
+
+model:
+  kind: ocsvm
+  params:
+    kernel: rbf
+    nu: 0.05
+    gamma: scale
+    max_train: 5000

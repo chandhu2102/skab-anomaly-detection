@@ -1,0 +1,18 @@
+# family_raw_pca_recon
+# Feature path: raw scaled windows (path a)
+# Model: PCA reconstruction error
+# Split: chronological within each fault family (secondary)
+extends: base.yaml
+
+name: family_raw_pca_recon
+
+split:
+  mode: family_chrono
+
+features:
+  path: raw
+
+model:
+  kind: pca_recon
+  params:
+    n_components: 0.95

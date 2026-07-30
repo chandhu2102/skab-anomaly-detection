@@ -251,6 +251,48 @@ def _family_files_in_time_order(segments: list[Segment], family: str) -> list[st
     return sorted(starts, key=lambda f: (starts[f], f))
 
 
+def nominal_subsegments(segment: Segment, min_length: int = 1) -> list[Segment]:
+    """Split a labelled recording into its contiguous **nominal** stretches.
+
+    Used to build a nominal-only training set from files that also contain a fault: the
+    pre-onset run-up and the post-recovery tail are both genuinely nominal, and they are
+    kept as separate segments so no window straddles the anomaly.
+    """
+    anomaly = segment.anomaly()
+    out: list[Segment] = []
+    start: int | None = None
+    part = 0
+    for i in range(len(anomaly) + 1):
+        nominal = i < len(anomaly) and anomaly[i] == 0
+        if start is not None and not nominal:
+            if i - start >= min_length:
+                out.append(
+                    replace(
+                        segment,
+                        index=segment.index * 1000 + part,
+                        frame=segment.frame.iloc[start:i],
+                        observed=segment.observed[start:i],
+                    )
+                )
+                part += 1
+            start = None
+        elif nominal and start is None:
+            start = i
+    return out
+
+
+def _session_files_in_time_order(segments: list[Segment], session_date: str) -> list[str]:
+    starts: dict[str, pd.Timestamp] = {}
+    for segment in segments:
+        if segment.family == NOMINAL_FAMILY:
+            continue
+        if segment.start.strftime("%Y-%m-%d") != session_date:
+            continue
+        if segment.file not in starts or segment.start < starts[segment.file]:
+            starts[segment.file] = segment.start
+    return sorted(starts, key=lambda f: (starts[f], f))
+
+
 def build_splits(segments: list[Segment], cfg: Config) -> Splits:
     """Assign segments to train / val / test without ever shuffling.
 
@@ -262,7 +304,19 @@ def build_splits(segments: list[Segment], cfg: Config) -> Splits:
     ``family_chrono`` (secondary): within each fault family the earliest files go to val
     and the latest to test, so both splits cover all three fault types. Chronology holds
     inside each family but not across families.
+
+    ``session_chrono``: everything comes from one recording session, split by file in time
+    order. Training uses only the nominal stretches of the earliest files. This exists
+    because the testbed ran at a materially different operating point on each date (nominal
+    flow rate 125, 77 and 32 L/min on 02-08, 03-01 and 03-09), so a model trained on the
+    02-08 nominal recording rejects every later window on drift alone. Staying inside one
+    session is the only way to measure detector quality rather than session identity.
     """
+    labelled = [s for s in segments if s.family != NOMINAL_FAMILY]
+
+    if cfg.split.mode == "session_chrono":
+        return _build_session_splits(segments, labelled, cfg)
+
     nominal = [s for s in segments if s.family == NOMINAL_FAMILY]
     if not nominal:
         raise ValueError("no nominal segments found; expected anomaly-free/anomaly-free.csv")
@@ -270,7 +324,6 @@ def build_splits(segments: list[Segment], cfg: Config) -> Splits:
     train, val = _split_nominal(nominal, cfg.split.nominal_train_frac)
     test: list[Segment] = []
 
-    labelled = [s for s in segments if s.family != NOMINAL_FAMILY]
     if cfg.split.mode == "global_chrono":
         for segment in labelled:
             if segment.family in ("other_0208", "other_0301"):
@@ -287,6 +340,52 @@ def build_splits(segments: list[Segment], cfg: Config) -> Splits:
                 (val if segment.file in val_files else test).append(segment)
     else:  # pragma: no cover - Literal keeps this unreachable
         raise ValueError(f"unknown split mode {cfg.split.mode!r}")
+
+    for group in (train, val, test):
+        group.sort(key=lambda s: (s.start, s.file, s.index))
+    splits = Splits(train=train, val=val, test=test)
+    verify_splits(splits, cfg)
+    return splits
+
+
+def _build_session_splits(
+    segments: list[Segment], labelled: list[Segment], cfg: Config
+) -> Splits:
+    """Split one recording session by file in time order (see :func:`build_splits`)."""
+    files = _session_files_in_time_order(segments, cfg.split.session_date)
+    if not files:
+        raise ValueError(
+            f"no labelled files recorded on {cfg.split.session_date!r}; "
+            "check split.session_date"
+        )
+    train_frac, val_frac = cfg.split.session_train_frac, cfg.split.session_val_frac
+    if not 0.0 < train_frac and 0.0 < val_frac and train_frac + val_frac < 1.0:
+        raise ValueError(
+            "session_train_frac and session_val_frac must be positive and sum to < 1, "
+            f"got {train_frac} and {val_frac}"
+        )
+    n_train = max(1, int(round(train_frac * len(files))))
+    n_val = max(1, int(round(val_frac * len(files))))
+    if n_train + n_val >= len(files):
+        raise ValueError(
+            f"session has {len(files)} files, too few for train/val/test fractions "
+            f"{train_frac}/{val_frac}"
+        )
+    train_files = set(files[:n_train])
+    val_files = set(files[n_train : n_train + n_val])
+
+    train: list[Segment] = []
+    val: list[Segment] = []
+    test: list[Segment] = []
+    for segment in labelled:
+        if segment.file in train_files:
+            # Training keeps only the nominal stretches, so no anomalous sample is ever
+            # fitted on, while val/test keep their faults for thresholding and scoring.
+            train.extend(nominal_subsegments(segment, min_length=cfg.windows.length))
+        elif segment.file in val_files:
+            val.append(segment)
+        elif segment.file in files:
+            test.append(segment)
 
     for group in (train, val, test):
         group.sort(key=lambda s: (s.start, s.file, s.index))
@@ -331,7 +430,7 @@ def verify_splits(splits: Splits, cfg: Config) -> None:
             )
 
     train_end = max(s.end for s in splits.train)
-    if cfg.split.mode == "global_chrono":
+    if cfg.split.mode in ("global_chrono", "session_chrono"):
         val_start = min(s.start for s in splits.val)
         val_end = max(s.end for s in splits.val)
         test_start = min(s.start for s in splits.test)

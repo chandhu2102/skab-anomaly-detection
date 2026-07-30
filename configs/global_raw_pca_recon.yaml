@@ -1,0 +1,18 @@
+# global_raw_pca_recon
+# Feature path: raw scaled windows (path a)
+# Model: PCA reconstruction error
+# Split: strict global chronological split (headline)
+extends: base.yaml
+
+name: global_raw_pca_recon
+
+split:
+  mode: global_chrono
+
+features:
+  path: raw
+
+model:
+  kind: pca_recon
+  params:
+    n_components: 0.95

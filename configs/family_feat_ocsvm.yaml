@@ -1,0 +1,23 @@
+# family_feat_ocsvm
+# Feature path: engineered features + PCA (path b)
+# Model: One-Class SVM (native novelty score, not a reconstruction error)
+# Split: chronological within each fault family (secondary)
+extends: base.yaml
+
+name: family_feat_ocsvm
+
+split:
+  mode: family_chrono
+
+features:
+  path: engineered
+  pca_variance: 0.95
+  n_spectral_bands: 3
+
+model:
+  kind: ocsvm
+  params:
+    kernel: rbf
+    nu: 0.05
+    gamma: scale
+    max_train: 5000

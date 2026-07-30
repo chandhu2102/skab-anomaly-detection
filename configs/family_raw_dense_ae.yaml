@@ -1,0 +1,23 @@
+# family_raw_dense_ae
+# Feature path: raw scaled windows (path a)
+# Model: Dense (feed-forward) Keras autoencoder; score = reconstruction MSE
+# Split: chronological within each fault family (secondary)
+extends: base.yaml
+
+name: family_raw_dense_ae
+
+split:
+  mode: family_chrono
+
+features:
+  path: raw
+
+model:
+  kind: dense_ae
+  params:
+    hidden: [64, 32]
+    latent: 8
+    epochs: 100
+    batch_size: 128
+    learning_rate: 0.001
+    patience: 10

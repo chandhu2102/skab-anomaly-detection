@@ -1,0 +1,27 @@
+# session_raw_lstm_ae
+# Feature path: raw scaled windows (path a)
+# Model: LSTM Keras autoencoder; score = reconstruction MSE. Raw path only:
+# the engineered path collapses the time axis, leaving no sequence to model.
+# Split: within the 2020-03-09 session, split by file in time order (primary for the
+# feature-engineering comparison: it is the only split free of cross-session drift)
+extends: base.yaml
+
+name: session_raw_lstm_ae
+
+split:
+  mode: session_chrono
+  session_date: "2020-03-09"
+  session_train_frac: 0.3
+  session_val_frac: 0.3
+
+features:
+  path: raw
+
+model:
+  kind: lstm_ae
+  params:
+    units: [64, 16]
+    epochs: 60
+    batch_size: 128
+    learning_rate: 0.001
+    patience: 8

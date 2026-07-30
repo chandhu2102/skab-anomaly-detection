@@ -1,0 +1,19 @@
+# family_raw_iforest
+# Feature path: raw scaled windows (path a)
+# Model: Isolation Forest (native novelty score, not a reconstruction error)
+# Split: chronological within each fault family (secondary)
+extends: base.yaml
+
+name: family_raw_iforest
+
+split:
+  mode: family_chrono
+
+features:
+  path: raw
+
+model:
+  kind: iforest
+  params:
+    n_estimators: 200
+    contamination: 0.01

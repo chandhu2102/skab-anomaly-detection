@@ -1,0 +1,20 @@
+# global_feat_pca_recon
+# Feature path: engineered features + PCA (path b)
+# Model: PCA reconstruction error
+# Split: strict global chronological split (headline)
+extends: base.yaml
+
+name: global_feat_pca_recon
+
+split:
+  mode: global_chrono
+
+features:
+  path: engineered
+  pca_variance: 0.95
+  n_spectral_bands: 3
+
+model:
+  kind: pca_recon
+  params:
+    n_components: 0.95

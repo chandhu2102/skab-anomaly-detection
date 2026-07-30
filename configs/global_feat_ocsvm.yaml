@@ -1,0 +1,23 @@
+# global_feat_ocsvm
+# Feature path: engineered features + PCA (path b)
+# Model: One-Class SVM (native novelty score, not a reconstruction error)
+# Split: strict global chronological split (headline)
+extends: base.yaml
+
+name: global_feat_ocsvm
+
+split:
+  mode: global_chrono
+
+features:
+  path: engineered
+  pca_variance: 0.95
+  n_spectral_bands: 3
+
+model:
+  kind: ocsvm
+  params:
+    kernel: rbf
+    nu: 0.05
+    gamma: scale
+    max_train: 5000

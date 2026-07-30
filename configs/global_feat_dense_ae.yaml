@@ -1,0 +1,25 @@
+# global_feat_dense_ae
+# Feature path: engineered features + PCA (path b)
+# Model: Dense (feed-forward) Keras autoencoder; score = reconstruction MSE
+# Split: strict global chronological split (headline)
+extends: base.yaml
+
+name: global_feat_dense_ae
+
+split:
+  mode: global_chrono
+
+features:
+  path: engineered
+  pca_variance: 0.95
+  n_spectral_bands: 3
+
+model:
+  kind: dense_ae
+  params:
+    hidden: [64, 32]
+    latent: 8
+    epochs: 100
+    batch_size: 128
+    learning_rate: 0.001
+    patience: 10

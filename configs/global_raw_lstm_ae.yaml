@@ -1,0 +1,23 @@
+# global_raw_lstm_ae
+# Feature path: raw scaled windows (path a)
+# Model: LSTM Keras autoencoder; score = reconstruction MSE. Raw path only:
+# the engineered path collapses the time axis, leaving no sequence to model.
+# Split: strict global chronological split (headline)
+extends: base.yaml
+
+name: global_raw_lstm_ae
+
+split:
+  mode: global_chrono
+
+features:
+  path: raw
+
+model:
+  kind: lstm_ae
+  params:
+    units: [64, 16]
+    epochs: 60
+    batch_size: 128
+    learning_rate: 0.001
+    patience: 8

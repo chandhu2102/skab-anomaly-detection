@@ -18,7 +18,7 @@ import yaml
 
 DenoiseKind = Literal["none", "rolling_median", "savgol"]
 FeaturePath = Literal["raw", "engineered"]
-SplitMode = Literal["global_chrono", "family_chrono"]
+SplitMode = Literal["global_chrono", "family_chrono", "session_chrono"]
 ModelKind = Literal["dense_ae", "lstm_ae", "pca_recon", "iforest", "ocsvm"]
 
 
@@ -39,8 +39,16 @@ class DataConfig:
 class SplitConfig:
     mode: SplitMode = "global_chrono"
     #: Fraction of the (truncated) nominal recording used for training; the remainder
-    #: becomes the nominal part of validation.
+    #: becomes the nominal part of validation. Used by global_chrono / family_chrono.
     nominal_train_frac: float = 0.7
+    #: ``session_chrono`` only: the recording session to work inside. The testbed ran at a
+    #: different operating point on each date, so staying within one session removes the
+    #: cross-session drift that swamps the anomaly signal in the other two modes.
+    session_date: str = "2020-03-09"
+    #: ``session_chrono`` only: share of that session's files (in time order) given to
+    #: train and to val; the remainder is test.
+    session_train_frac: float = 0.3
+    session_val_frac: float = 0.3
 
 
 @dataclass(frozen=True)
