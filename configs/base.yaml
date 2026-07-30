@@ -1,0 +1,43 @@
+# Defaults shared by every experiment variant. Variant files use `extends: base.yaml`
+# and override only what distinguishes them.
+seed: 42
+
+data:
+  raw_dir: data/raw
+  freq: 1s
+  # Gaps up to 5 s are linearly interpolated; longer gaps split the recording into
+  # separate segments so no window ever spans fabricated data.
+  max_interp_gap_s: 5
+  # anomaly-free.csv runs to 16:16:47 but other/5.csv starts 16:06:48. Truncating keeps
+  # the nominal train/val data strictly earlier than every labelled file.
+  truncate_nominal_at: "2020-02-08 16:06:47"
+
+split:
+  mode: global_chrono
+  nominal_train_frac: 0.7
+
+preprocess:
+  denoise: rolling_median # none | rolling_median | savgol
+  denoise_window: 5
+  savgol_polyorder: 2
+
+windows:
+  length: 60
+  stride: 1
+
+features:
+  path: raw # raw | engineered
+  pca_variance: 0.95 # engineered path only
+  n_spectral_bands: 3
+
+model:
+  kind: pca_recon
+  params: {}
+
+eval:
+  threshold_rule: f1_max
+  recall_targets: [0.3, 0.4, 0.5, 0.6, 0.7, 0.8]
+  bootstrap_draws: 2000
+  bootstrap_alpha: 0.05
+
+results_dir: results
